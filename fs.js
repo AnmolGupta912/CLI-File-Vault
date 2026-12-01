@@ -1,5 +1,6 @@
 import fs from "fs"
 import path from "path"
+import prompts from "prompts";
 
 
 import { formatBytes } from "./helper.js";
@@ -139,3 +140,23 @@ export function delete_file(fileName){
     }
     
 }
+
+async function takePassword(){
+    const passwords = await prompts([
+        {
+            type: "password",
+            name: "pwd",
+            message: "Password: "
+        },
+        {
+            type: "password",
+            name: "confirmPwd",
+            message: "Confirm Password: "
+        }
+    ])
+
+    console.log(passwords)
+
+}
+
+takePassword()
