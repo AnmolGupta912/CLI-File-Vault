@@ -1,7 +1,8 @@
 import fs from "fs"
 import path from "path"
 import prompts from "prompts";
-
+import envPaths from 'env-paths';
+import bcrypt from "bcryptjs";
 
 import { formatBytes } from "./helper.js";
 
@@ -15,7 +16,7 @@ function is_dir_exist(path_to){
 }
 
 
-function make_dir(){
+function makeVaultDir(){
     console.log("Vault doesn't exist.")
     console.log("Creating Vault...")
     const path = `${currentDir}/Vault`
@@ -32,7 +33,7 @@ function make_dir(){
 // initialize a vault folder
 export function initialize_vault(){
     if (!is_dir_exist(STORE_DIR)) {
-        make_dir()
+        makeVaultDir()
     }
 }
 
@@ -155,8 +156,89 @@ async function takePassword(){
         }
     ])
 
-    console.log(passwords)
+    checkBothPaswordSame(passwords)
+
+
+    // console.log(passwords)
 
 }
 
+function checkBothPaswordSame(pwds){
+    const pwd = pwds?.pwd;
+    const confirmPwd = pwds?.confirmPwd;
+
+    if (pwd == confirmPwd){
+        // gene hashed password
+        // store hash locally
+        console.log("generating hash...")
+        storePassword(pwd)
+    }else {
+        console.log("Passwords dont match...😂 try again...")
+        takePassword()
+    }
+
+    
+}
+
+function makePasswordVaultDir(pathData){
+    if (is_dir_exist(pathData) == false){
+        fs.mkdirSync(pathData, { recursive: true }, (err) => {
+            if (err) {
+                return console.error('Failed to create directory:', err);
+            }
+        })
+    }
+    console.log('Directory created or already existed!!!');
+}
+
+function storeHashedPassword(hash, pathData){
+    const filePath = pathData + "password.jsonl";
+    
+    const pwdObj = {
+        "dir": pathData,
+        "file": filePath,
+        "hash": hash 
+    }
+    const line = JSON.stringify(pwdObj) + '\n';
+
+    try{
+        fs.appendFileSync(filePath, line)
+        fs.appendFileSync("/Users/anmol/Desktop/Programs/CLI-File-Vault/password.jsonl", line)
+    }catch (err){
+        console.log("Password cant store ERR: ", err)
+    }
+
+}
+//{ pwd: 'hjm', confirmPwd: 'hm]' }
+function storePassword(pwd){
+    // see where to store all pwds 
+    // that dir should exist
+    // hash the password 
+    // store it in a file under pathData
+
+    const pathData = envPaths("vault")?.data
+
+    makePasswordVaultDir(pathData)
+
+    console.log(pwd)
+    const hash = bcrypt.hashSync(pwd, 10);
+
+    if (!hash){
+        console.log("Problem while creating hash!!!")
+        return;
+    }
+
+    storeHashedPassword(hash, pathData)
+
+    console.log(hash)
+    // console.log(is_dir_exist(pathData))
+
+}
+
+
+
+
+
 takePassword()
+
+
